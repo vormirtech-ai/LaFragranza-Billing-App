@@ -1,0 +1,49 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.vormirtech.lafragranza'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.vormirtech.lafragranza'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // Signing key app/lafragranza.jks is never committed. Password comes from KEYSTORE_PASSWORD.
+    def ksFile = file('lafragranza.jks')
+    def ksPass = System.getenv('KEYSTORE_PASSWORD') ?: (project.findProperty('KEYSTORE_PASSWORD') ?: '')
+    def hasKey = ksFile.exists() && ksPass
+
+    signingConfigs {
+        if (hasKey) {
+            release {
+                storeFile ksFile
+                storeType 'pkcs12'
+                storePassword ksPass
+                keyAlias 'lafragranza'
+                keyPassword ksPass
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig hasKey ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+}
