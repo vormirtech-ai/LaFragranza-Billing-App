@@ -2,7 +2,11 @@ name: Build APK
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -37,3 +41,24 @@ jobs:
         with:
           name: LaFragranza-Billing-APK
           path: LaFragranza-Billing.apk
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" LaFragranza-Billing.apk \
+            --title "La Fragranza Billing - build ${{ github.run_number }}" \
+            --notes "Download LaFragranza-Billing.apk below and install it on the Android phone." \
+            --latest
+
+      - name: Save APK to apk-build branch
+        run: |
+          mkdir /tmp/out && cp LaFragranza-Billing.apk /tmp/out/
+          cd /tmp/out
+          git init -q -b apk-build
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add LaFragranza-Billing.apk
+          git commit -qm "APK build ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk-build
