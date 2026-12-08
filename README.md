@@ -11,6 +11,15 @@ Package: `com.vormirtech.lafragranza` · min Android 7.0 · target Android 14.
 - The phone's Back button closes popups first and then exits.
 - Settings → "WhatsApp app": Automatic / WhatsApp Business / WhatsApp.
 
+## AI assistant (Gemini)
+- Settings → Gemini AI: paste a Gemini API key (free from aistudio.google.com/apikey), choose a model
+  (default `gemini-flash-latest`; "Load list" fetches every model your key can use) and edit the master prompt.
+- AI tab: suggestions for customers, layering recipes, custom attar blend recipes, offers and captions.
+  The live store inventory (names, sizes, prices, notes) and last-30-day sales are sent with every question,
+  and store items in answers become "+" buttons that add them to the bill.
+- Perfumes: "Fill with AI" in the edit form, or "AI: write notes & description" for all perfumes without one.
+- Calls go straight from the phone to Google through a native bridge (`AndroidBridge.http`).
+
 ## Build the APK on GitHub (no software needed)
 1. Create a **private** repository on github.com, for example `lafragranza-app`.
 2. Upload every file and folder from this zip into it, including the `.github` folder.

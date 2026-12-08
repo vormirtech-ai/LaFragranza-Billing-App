@@ -20,8 +20,16 @@ import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
 
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
 
@@ -166,6 +174,40 @@ public class MainActivity extends Activity {
         return i;
     }
 
+    private static String[] doHttp(String method, String url, String key, String body) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setRequestMethod(method);
+            c.setConnectTimeout(20000);
+            c.setReadTimeout(180000);
+            c.setRequestProperty("Content-Type", "application/json");
+            if (key != null && !key.isEmpty()) c.setRequestProperty("x-goog-api-key", key);
+            if ("POST".equals(method) && body != null) {
+                c.setDoOutput(true);
+                try (OutputStream o = c.getOutputStream()) {
+                    o.write(body.getBytes(StandardCharsets.UTF_8));
+                }
+            }
+            int code = c.getResponseCode();
+            InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+            String txt = "";
+            if (in != null) {
+                ByteArrayOutputStream b = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+                in.close();
+                txt = new String(b.toByteArray(), StandardCharsets.UTF_8);
+            }
+            return new String[]{String.valueOf(code), txt};
+        } catch (Exception e) {
+            return new String[]{"0", ""};
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
     private void toast(String msg) {
         runOnUiThread(() -> Toast.makeText(this, msg, Toast.LENGTH_SHORT).show());
     }
@@ -224,6 +266,16 @@ public class MainActivity extends Activity {
                 ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                 if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("La Fragranza bill", text));
             });
+        }
+
+        /** HTTP request for the Gemini API, done natively (no CORS limits). Result goes to window.__httpCb. */
+        @JavascriptInterface
+        public void http(String id, String method, String url, String key, String body) {
+            new Thread(() -> {
+                String[] res = doHttp(method, url, key, body);
+                String js = "window.__httpCb(" + JSONObject.quote(id) + "," + res[0] + "," + JSONObject.quote(res[1]) + ")";
+                runOnUiThread(() -> web.evaluateJavascript(js, null));
+            }).start();
         }
 
         @JavascriptInterface
